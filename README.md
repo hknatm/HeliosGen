@@ -102,11 +102,22 @@ You only pay for what you generate.
 # ⚡ Supported Models
 
 ## Images
-- GPT Image 2, GPT Image 2.5 Flare, GPT Image 2.5 Sunburst (OpenAI)
-- Nano Banana / Nano Banana 2 / Nano Banana 2 Lite / Nano Banana Pro (Google)
-- Seedream 5.0 Lite / Pro (Seedream)
+- GPT Image 2, 2.5 Flare / Sunburst, 2.6 Flare / Sunburst / Economy (OpenAI)
+- Nano Banana / 2 / 2 Lite / 2.1 / 3 / Pro (Google)
+- Seedream 5.0 Lite / Pro, 5.5 (Seedream)
 - Z-Image (Z-AI)
-- Grok Imagine (X)
+- Grok Imagine, Grok Imagine Image 2.0 (X)
+
+### Keeping models current
+Models live in `lib/modelConfig.ts`. To see what Kie.ai has published that the app does not use yet:
+
+```bash
+pnpm kie:models                    # image models in the docs but not configured
+pnpm kie:models -- --video         # same for video (or --all)
+pnpm kie:models show <apiId>       # input fields, ratios and limits for one model
+```
+
+It reads the public docs index (no API key), never edits the repo, and flags configured models that disappeared from the docs. Add an entry to `lib/modelConfig.ts`, then run `pnpm test`.
 
 ## Videos
 - Veo 3.1 Lite / Fast / Quality, Gemini Omni Video (Google)

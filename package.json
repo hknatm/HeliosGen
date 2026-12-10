@@ -9,7 +9,8 @@
     "start": "next start -p ${PORT:-3000}",
     "lint": "eslint",
     "local-auth:hash": "node scripts/hash-local-password.mjs",
-    "test": "tsc -p scripts/tsconfig.test.json && node scripts/run-tests.mjs"
+    "test": "tsc -p scripts/tsconfig.test.json && node scripts/run-tests.mjs",
+    "kie:models": "node scripts/kie-models.mjs"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1029.0",

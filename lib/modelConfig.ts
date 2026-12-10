@@ -2,8 +2,10 @@
 // MODEL CONFIG — single source of truth for every model in the app.
 //
 // To add a new model:
-//   1. Add an entry to IMAGE_MODELS or VIDEO_MODELS below.
-//   2. That's it. The UI and API routes read from this file automatically.
+//   1. Run `node scripts/kie-models.mjs` to list Kie models not yet configured,
+//      and `node scripts/kie-models.mjs show <apiId>` for a model's input fields.
+//   2. Add an entry to IMAGE_MODELS or VIDEO_MODELS below.
+//   3. That's it. The UI and API routes read from this file automatically.
 // ─────────────────────────────────────────────────────────────────────────────
 
 // ── Image models ──────────────────────────────────────────────────────────────
@@ -375,6 +377,129 @@ export const IMAGE_MODELS: ImageModel[] = [
       qualityKey: "resolution",
       qualityOptions: ["1k", "2k", "4k"],
       promptMaxLength: 20000,
+    },
+  },
+  // ── Added from the Kie docs index (node scripts/kie-models.mjs) ─────────────
+  {
+    id: "gpt-image-2-6-flare",
+    apiId: "gpt-image-2-6/flare-image-to-image",
+    textOnlyApiId: "gpt-image-2-6/flare-text-to-image",
+    name: "GPT Image 2.6 Flare",
+    provider: "OpenAI",
+    ratios: ["auto", "1:1", "3:2", "2:3", "4:3", "3:4", "5:4", "4:5", "16:9", "9:16", "2:1", "1:2", "21:9", "9:21", "3:1", "1:3"],
+    supportsImages: true,
+    maxImages: 16,
+    supportsQuality: true,
+    apiInput: {
+      aspectRatioKey: "aspect_ratio",
+      imageInputKey: "input_urls",
+      qualityKey: "resolution",
+      qualityOptions: ["1k", "2k", "4k"],
+      promptMaxLength: 32000,
+    },
+  },
+  {
+    id: "gpt-image-2-6-sunburst",
+    apiId: "gpt-image-2-6/sunburst-image-to-image",
+    textOnlyApiId: "gpt-image-2-6/sunburst-text-to-image",
+    name: "GPT Image 2.6 Sunburst",
+    provider: "OpenAI",
+    ratios: ["auto", "1:1", "3:2", "2:3", "4:3", "3:4", "5:4", "4:5", "16:9", "9:16", "2:1", "1:2", "21:9", "9:21", "3:1", "1:3"],
+    supportsImages: true,
+    maxImages: 16,
+    supportsQuality: true,
+    apiInput: {
+      aspectRatioKey: "aspect_ratio",
+      imageInputKey: "input_urls",
+      qualityKey: "resolution",
+      qualityOptions: ["1k", "2k", "4k"],
+      promptMaxLength: 32000,
+    },
+  },
+  {
+    id: "gpt-image-2-6-economy",
+    apiId: "gpt-image-2-6/economy-image-to-image",
+    textOnlyApiId: "gpt-image-2-6/economy-text-to-image",
+    name: "GPT Image 2.6 Economy",
+    provider: "OpenAI",
+    ratios: ["auto", "1:1", "16:9", "9:16", "3:2", "2:3", "21:9", "4:3"],
+    supportsImages: true,
+    maxImages: 16,
+    supportsQuality: false,
+    apiInput: {
+      aspectRatioKey: "aspect_ratio",
+      imageInputKey: "input_urls",
+      promptMaxLength: 20000,
+    },
+  },
+  {
+    id: "nano-banana-2-1",
+    apiId: "nano-banana-2-1",
+    name: "Nano Banana 2.1",
+    provider: "Google",
+    ratios: ["auto", "1:1", "16:9", "9:16", "4:3", "3:4", "2:3", "3:2", "4:5", "5:4", "21:9", "1:4", "4:1", "1:8", "8:1"],
+    supportsImages: true,
+    maxImages: 10,
+    supportsQuality: true,
+    apiInput: {
+      aspectRatioKey: "aspect_ratio",
+      imageInputKey: "image_input",
+      qualityKey: "resolution",
+      qualityOptions: ["1k", "2k", "4k"],
+      promptMaxLength: 20000,
+      outputFormat: "jpg",
+    },
+  },
+  {
+    id: "nano-banana-3",
+    apiId: "nano-banana-3",
+    name: "Nano Banana 3",
+    provider: "Google",
+    ratios: ["auto", "1:1", "16:9", "9:16", "4:3", "3:4", "2:3", "3:2", "4:5", "5:4", "21:9", "1:4", "4:1", "1:8", "8:1"],
+    supportsImages: true,
+    maxImages: 14,
+    supportsQuality: true,
+    apiInput: {
+      aspectRatioKey: "aspect_ratio",
+      imageInputKey: "image_input",
+      qualityKey: "resolution",
+      qualityOptions: ["1k", "2k", "4k"],
+      promptMaxLength: 20000,
+    },
+  },
+  {
+    id: "seedream-5-5",
+    apiId: "seedream/5-5-image-to-image",
+    textOnlyApiId: "seedream/5-5-text-to-image",
+    name: "Seedream 5.5",
+    provider: "Seedream",
+    ratios: ["1:1", "4:3", "3:4", "16:9", "9:16", "2:3", "3:2", "21:9"],
+    supportsImages: true,
+    maxImages: 10,
+    supportsQuality: true,
+    apiInput: {
+      aspectRatioKey: "aspect_ratio",
+      imageInputKey: "image_urls",
+      qualityKey: "size",
+      qualityOptions: ["1k", "2k"],
+      promptMaxLength: 5000,
+      extra: { nsfw_checker: false },
+    },
+  },
+  {
+    id: "grok-imagine-image-2-0",
+    apiId: "grok-imagine-image-2-0/image-edit",
+    textOnlyApiId: "grok-imagine-image-2-0/text-to-image",
+    name: "Grok Imagine Image 2.0",
+    provider: "X",
+    ratios: ["1:1", "16:9", "9:16", "2:3", "3:2"],
+    supportsImages: true,
+    maxImages: 5,
+    supportsQuality: false,
+    apiInput: {
+      aspectRatioKey: "aspect_ratio",
+      imageInputKey: "image_urls",
+      promptMaxLength: 8000,
     },
   },
 ];
