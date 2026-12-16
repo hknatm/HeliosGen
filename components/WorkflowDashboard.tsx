@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { useWorkflowStore, Space } from "@/lib/store";
 import { timeAgo } from "@/lib/useSpaceSync";
+import { WORKFLOW_TEMPLATES, findTemplate } from "@/lib/templates";
 import DotCanvasBackground from "@/components/ui/DotCanvasBackground";
 
 // ── CSS ───────────────────────────────────────────────────────────────────────
@@ -146,6 +147,15 @@ const CSS = `
     letter-spacing: 0.01em;
   }
   .wsd-new-btn:hover { filter: brightness(1.1); transform: translateY(-1px); }
+  .wsd-chip {
+    appearance: none; cursor: pointer; font-family: inherit;
+    padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 500;
+    color: rgba(255,255,255,0.75); background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.09);
+    transition: background 140ms ease, border-color 140ms ease, color 140ms ease;
+  }
+  .wsd-chip:hover { background: rgba(45,212,191,0.12); border-color: rgba(45,212,191,0.35); color: #fff; }
+  .wsd-chip:focus-visible { outline: 2px solid #2DD4BF; outline-offset: 2px; }
   .wsd-ghost-btn { background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.1); }
   .wsd-new-btn:disabled { opacity: 0.6; cursor: default; transform: none; }
 
@@ -572,6 +582,13 @@ export default function WorkflowDashboard() {
     }
   };
 
+  const handleTemplate = (templateId: string) => {
+    const template = findTemplate(templateId);
+    if (!template) return;
+    createSpace(template.name, template.build());
+    router.push(`/workflow/${useWorkflowStore.getState().activeSpaceId}`);
+  };
+
   const handleCreate = () => {
     createSpace(`Space ${spaces.length + 1}`);
     const newId = useWorkflowStore.getState().activeSpaceId;
@@ -652,6 +669,22 @@ export default function WorkflowDashboard() {
             )}
           </div>
         </section>
+
+        {user && (
+          <section aria-label="Start from a template" style={{ padding: "0 32px 18px", display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+            <span style={{ fontSize: 11, fontWeight: 600, letterSpacing: "0.08em", color: "rgba(255,255,255,0.3)", textTransform: "uppercase" }}>Start from</span>
+            {WORKFLOW_TEMPLATES.map((template) => (
+              <button
+                key={template.id}
+                className="wsd-chip"
+                title={template.description}
+                onClick={() => handleTemplate(template.id)}
+              >
+                {template.name}
+              </button>
+            ))}
+          </section>
+        )}
 
         {/* ── Grid ── */}
         <section style={{
