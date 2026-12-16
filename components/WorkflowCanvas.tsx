@@ -20,6 +20,7 @@ import { useWorkflowStore, NodeData } from "@/lib/store";
 import { VIDEO_MODELS } from "@/lib/modelConfig";
 import CuttableEdge from "@/components/edges/CuttableEdge";
 import { topoSort, resolveInputs } from "@/lib/executor";
+import { detectTextMode, splitTextBlocks } from "@/lib/textFormat";
 import { numberedReferencePrompt, resolveAgentSignature, resolveReferenceImages, validateAgentGenerationPackage } from "@/lib/referenceBundle";
 import { buildComposerContext, buildComposerTargetMedia, resolveComposerConnections, resolveComposerTemplate, buildComposerPrompt } from "@/lib/composerSources";
 import { defaultStyleProfileJson } from "@/lib/profileNodes";
@@ -176,6 +177,8 @@ function GroupPreviewOverlay({ groupIds }: { groupIds: Set<string> | null }) {
 }
 
 /** Human-readable label with auto-incrementing counter per type */
+const MAX_PASTED_BLOCKS = 12;
+
 function nodeLabel(type: string, existingNodes: Node<NodeData>[]): string {
   const count = existingNodes.filter((n) => n.type === type).length + 1;
   const names: Record<string, string> = {
@@ -848,77 +851,79 @@ export default function WorkflowCanvas() {
       }
       if (mod && (e.key === "y" || e.key === "Y")) { e.preventDefault(); handleRedo(); }
       if (mod && e.key === "c") { e.preventDefault(); handleCopy(); }
-      if (mod && e.key === "v") {
-        e.preventDefault();
-        // OS clipboard text takes priority — if it has content, create a prompt node.
-        // Fall back to internal node clipboard only when the OS clipboard is empty.
-        navigator.clipboard.readText?.().then((raw) => {
-          const text = raw.trim();
-          // If the OS clipboard contains our node-copy sentinel, paste nodes.
-          // Otherwise treat non-empty text as external content → prompt node.
-          if (text && text !== nodeSentinelRef.current) {
-            const currentState = useWorkflowStore.getState();
-            const currentNodes = currentState.nodes;
-            const currentEdges = currentState.edges;
-            const size = getDefaultNodeSize("promptNode", currentState.lastNodeSize);
-
-            // If exactly one node is selected, and it has an unconnected "prompt"
-            // input handle, drop the new text node next to it and wire it in.
-            const selected = currentNodes.filter((n) => n.selected);
-            const target = selected.length === 1 ? selected[0] : null;
-            const targetAcceptsPrompt = target ? nodeAcceptsPromptInput(target, currentEdges) : false;
-
-            const newId = `promptNode-${uid()}`;
-            let position: { x: number; y: number };
-            const gap = 60;
-            if (target && targetAcceptsPrompt) {
-              const targetSize = {
-                w: target.measured?.width ?? (typeof target.style?.width === "number" ? target.style.width : undefined) ?? NODE_SIZE[target.type ?? ""]?.w ?? FALLBACK_SIZE.w,
-                h: target.measured?.height ?? (typeof target.style?.height === "number" ? target.style.height : undefined) ?? NODE_SIZE[target.type ?? ""]?.h ?? FALLBACK_SIZE.h,
-              };
-              position = {
-                x: target.position.x - size.w - gap,
-                y: target.position.y + (targetSize.h - size.h) / 2,
-              };
-            } else {
-              const rect = wrapperRef.current?.getBoundingClientRect();
-              if (!rect) return;
-              const { x: panX, y: panY, zoom } = viewportRef.current;
-              const cx = (mousePosRef.current.x - rect.left - panX) / zoom;
-              const cy = (mousePosRef.current.y - rect.top - panY) / zoom;
-              position = { x: cx - size.w / 2, y: cy - size.h / 2 };
-            }
-
-            addNode({
-              id: newId,
-              type: "promptNode",
-              position,
-              style: { width: size.w, height: size.h },
-              data: { label: nodeLabel("promptNode", currentNodes), prompt: text },
-            });
-
-            if (target && targetAcceptsPrompt) {
-              insertEdge({
-                id: `edge-${uid()}`,
-                source: newId,
-                target: target.id,
-                targetHandle: "prompt",
-                animated: false,
-                style: edgeStyle("prompt"),
-              });
-            }
-          } else if (clipboardRef.current) {
-            handlePaste();
-          }
-        }).catch(() => {
-          // Clipboard read denied (e.g. no permission) — fall back to node paste
-          if (clipboardRef.current) handlePaste();
-        });
-      }
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
-  }, [handleCopy, handlePaste, handleUndo, handleRedo, addNode, insertEdge]);
+  }, [handleCopy, handleUndo, handleRedo]);
+
+  // Native `paste` event rather than navigator.clipboard.readText(): reading the
+  // clipboard off the event counts as a user gesture, so the browser does not
+  // show its "Paste" permission bubble. Pasted text becomes text node(s); our own
+  // copied nodes (marked by a sentinel on the clipboard) are pasted as nodes.
+  useEffect(() => {
+    const onPasteEvent = (e: ClipboardEvent) => {
+      const tag = (e.target as HTMLElement | null)?.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA") return;
+
+      const text = (e.clipboardData?.getData("text/plain") ?? "").trim();
+      if (!text || text === nodeSentinelRef.current) {
+        if (clipboardRef.current) { e.preventDefault(); handlePaste(); }
+        return;
+      }
+      e.preventDefault();
+
+      const blocks = splitTextBlocks(text).slice(0, MAX_PASTED_BLOCKS);
+      if (blocks.length === 0) return;
+      const state = useWorkflowStore.getState();
+      const size = getDefaultNodeSize("promptNode", state.lastNodeSize);
+
+      // One selected node with a free prompt input: put the first block next to it and wire it in.
+      const selected = state.nodes.filter((n) => n.selected);
+      const target = selected.length === 1 ? selected[0] : null;
+      const wireToTarget = !!target && nodeAcceptsPromptInput(target, state.edges);
+
+      const gap = 60;
+      let base: { x: number; y: number };
+      if (target && wireToTarget) {
+        const targetHeight = target.measured?.height
+          ?? (typeof target.style?.height === "number" ? target.style.height : undefined)
+          ?? NODE_SIZE[target.type ?? ""]?.h ?? FALLBACK_SIZE.h;
+        base = { x: target.position.x - size.w - gap, y: target.position.y + (targetHeight - size.h) / 2 };
+      } else {
+        const rect = wrapperRef.current?.getBoundingClientRect();
+        if (!rect) return;
+        const { x: panX, y: panY, zoom } = viewportRef.current;
+        base = {
+          x: (mousePosRef.current.x - rect.left - panX) / zoom - size.w / 2,
+          y: (mousePosRef.current.y - rect.top - panY) / zoom - size.h / 2,
+        };
+      }
+
+      blocks.forEach((block, index) => {
+        const mode = detectTextMode(block);
+        const newId = `promptNode-${uid()}`;
+        addNode({
+          id: newId,
+          type: "promptNode",
+          position: { x: base.x, y: base.y + index * (size.h + gap) },
+          style: { width: size.w, height: size.h },
+          data: {
+            label: nodeLabel("promptNode", useWorkflowStore.getState().nodes),
+            prompt: block,
+            ...(mode !== "text" ? { textMode: mode } : {}),
+          },
+        });
+        if (index === 0 && target && wireToTarget) {
+          insertEdge({ id: `edge-${uid()}`, source: newId, target: target.id, targetHandle: "prompt", animated: false, style: edgeStyle("prompt") });
+        }
+      });
+      if (text.length > 0 && splitTextBlocks(text).length > MAX_PASTED_BLOCKS) {
+        useWorkflowStore.getState().addToast(`Pasted the first ${MAX_PASTED_BLOCKS} blocks; the rest were ignored.`, "info");
+      }
+    };
+    document.addEventListener("paste", onPasteEvent);
+    return () => document.removeEventListener("paste", onPasteEvent);
+  }, [handlePaste, addNode, insertEdge]);
 
   // ── Auto-trim + frame-extract on new connections ─────────────────────────────
   const handleConnect = useCallback((connection: Connection) => {

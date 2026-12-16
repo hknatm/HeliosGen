@@ -1335,6 +1335,23 @@ function GalleryInner() {
   })();
   const promptOverLimit = promptMaxLength !== null && prompt.length > promptMaxLength;
 
+  // OS file drops anywhere on the prompt bar (including the textareas, which are
+  // native drop targets and would otherwise swallow the drag) add reference images.
+  // Gallery-item drags use their own handlers and are left alone.
+  const fileDropHandlers = {
+    onDragOver: (e: React.DragEvent) => {
+      if (!Array.from(e.dataTransfer.types).includes("Files")) return;
+      e.preventDefault();
+      e.dataTransfer.dropEffect = "copy";
+    },
+    onDrop: (e: React.DragEvent) => {
+      if (!e.dataTransfer.files || e.dataTransfer.files.length === 0) return;
+      e.preventDefault();
+      e.stopPropagation();
+      void handleFilePick(e.dataTransfer.files);
+    },
+  };
+
   const handleFilePick = async (files: FileList) => {
     if (!imgModel?.supportsImages) return;
     const remaining = maxImgs - refImages.length;
@@ -3263,6 +3280,7 @@ function GalleryInner() {
       {/* ── Prompt bar ── */}
       <div
         ref={promptBarRef}
+        {...fileDropHandlers}
         className="gallery-floating-panel"
         style={{
           position: "fixed",
@@ -3558,6 +3576,7 @@ function GalleryInner() {
               {/* Transparent textarea — editing layer */}
               <textarea
                 ref={inputRef}
+                {...fileDropHandlers}
                 data-prompt-input=""
                 value={prompt}
                 rows={1}
@@ -3745,6 +3764,7 @@ function GalleryInner() {
                         <textarea
                           value={block}
                           rows={1}
+                          {...fileDropHandlers}
                           data-prompt-input=""
                           placeholder={blockIdx === 0 && !isNonEmpty ? "Describe the scene you imagine…" : undefined}
                           onClick={e => { if (isExpanded) e.stopPropagation(); }}
