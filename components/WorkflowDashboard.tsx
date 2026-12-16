@@ -146,6 +146,8 @@ const CSS = `
     letter-spacing: 0.01em;
   }
   .wsd-new-btn:hover { filter: brightness(1.1); transform: translateY(-1px); }
+  .wsd-ghost-btn { background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.1); }
+  .wsd-new-btn:disabled { opacity: 0.6; cursor: default; transform: none; }
 
 
 `;
@@ -541,6 +543,35 @@ export default function WorkflowDashboard() {
     router.push(`/workflow/${id}`);
   };
 
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [importing, setImporting] = useState(false);
+
+  const handleImportFile = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = ""; // allow choosing the same file again
+    if (!file) return;
+    const { addToast } = useWorkflowStore.getState();
+    setImporting(true);
+    try {
+      const { importWorkflowZip } = await import("@/lib/importWorkflow");
+      const workflow = await importWorkflowZip(file);
+      createSpace(workflow.name, { nodes: workflow.nodes, edges: workflow.edges, nodeCounters: workflow.nodeCounters });
+      const newId = useWorkflowStore.getState().activeSpaceId;
+      if (workflow.viewport) useWorkflowStore.getState().saveViewport(workflow.viewport);
+      addToast(
+        workflow.skipped > 0
+          ? `Imported "${workflow.name}" with ${workflow.assetCount} file(s); ${workflow.skipped} could not be restored`
+          : `Imported "${workflow.name}" with ${workflow.assetCount} file(s)`,
+        workflow.skipped > 0 ? "info" : "success",
+      );
+      router.push(`/workflow/${newId}`);
+    } catch (error) {
+      addToast(`Import failed: ${error instanceof Error ? error.message : "unknown error"}`, "error");
+    } finally {
+      setImporting(false);
+    }
+  };
+
   const handleCreate = () => {
     createSpace(`Space ${spaces.length + 1}`);
     const newId = useWorkflowStore.getState().activeSpaceId;
@@ -604,10 +635,16 @@ export default function WorkflowDashboard() {
 
           <div style={{ marginLeft: "auto", display: "inline-flex", alignItems: "center" }}>
             {user ? (
-              <button className="wsd-new-btn" onClick={handleCreate}>
-                <PlusIcon />
-                New workflow
-              </button>
+              <>
+                <input ref={fileInputRef} type="file" accept=".zip,application/zip" hidden onChange={handleImportFile} />
+                <button className="wsd-new-btn wsd-ghost-btn" onClick={() => fileInputRef.current?.click()} disabled={importing} style={{ marginRight: 8 }}>
+                  {importing ? "Importing…" : "Import"}
+                </button>
+                <button className="wsd-new-btn" onClick={handleCreate}>
+                  <PlusIcon />
+                  New workflow
+                </button>
+              </>
             ) : (
               <button className="wsd-new-btn" onClick={() => setAuthModalOpen(true)}>
                 Sign in

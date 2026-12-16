@@ -2,7 +2,7 @@
 import React, { useState } from "react";
 import {
   Plus, MousePointer2, Hand,
-  Undo2, Redo2, Share2,
+  Undo2, Redo2, Share2, Download, Loader2,
 } from "lucide-react";
 
 type ToolId = "select" | "hand" | "cut" | "frame" | "comment";
@@ -17,6 +17,8 @@ interface CanvasToolbarProps {
   canRedo?: boolean;
   onOpenSettings?: () => void;
   onShare?: () => void;
+  onExport?: () => void;
+  exporting?: boolean;
   isPublic?: boolean;
 }
 
@@ -75,6 +77,8 @@ export default function CanvasToolbar({
   canUndo = true,
   canRedo = false,
   onShare,
+  onExport,
+  exporting = false,
   isPublic = false,
 }: CanvasToolbarProps) {
   const [internalTool, setInternalTool] = useState<ToolId>("select");
@@ -171,6 +175,10 @@ export default function CanvasToolbar({
       >
         <Share2 size={15} strokeWidth={1.8} />
       </button>
+
+      <Btn id="toolbar-export" title="Export workflow (.zip)" dimmed={exporting} onClick={() => { if (!exporting) onExport?.(); }}>
+        {exporting ? <Loader2 size={15} strokeWidth={1.8} className="animate-spin" /> : <Download size={15} strokeWidth={1.8} />}
+      </Btn>
     </div>
   );
 }

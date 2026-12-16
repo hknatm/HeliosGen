@@ -1055,6 +1055,33 @@ export default function WorkflowCanvas() {
   const [addMenuAnchor, setAddMenuAnchor] = useState<DOMRect | null>(null);
 
   const setSettingsOpen = useWorkflowStore((s) => s.setSettingsOpen);
+  const [exporting, setExporting] = useState(false);
+
+  const handleExport = useCallback(async () => {
+    const { spaces, activeSpaceId, nodes: liveNodes, edges: liveEdges, nodeCounters } = useWorkflowStore.getState();
+    const saved = spaces.find((sp) => sp.id === activeSpaceId);
+    // The store keeps the open canvas separately from the saved space until the next sync.
+    const space = saved ? { ...saved, nodes: liveNodes, edges: liveEdges, nodeCounters } : undefined;
+    if (!space || space.nodes.length === 0) {
+      useWorkflowStore.getState().addToast("Nothing to export yet", "error");
+      return;
+    }
+    setExporting(true);
+    try {
+      const { exportWorkflow } = await import("@/lib/exportWorkflow");
+      const result = await exportWorkflow(space);
+      useWorkflowStore.getState().addToast(
+        result.skipped > 0
+          ? `Exported with ${result.assetCount} file(s); ${result.skipped} could not be bundled and keep their original links`
+          : `Exported with ${result.assetCount} file(s)`,
+        result.skipped > 0 ? "info" : "success",
+      );
+    } catch (error) {
+      useWorkflowStore.getState().addToast(`Export failed: ${error instanceof Error ? error.message : "unknown error"}`, "error");
+    } finally {
+      setExporting(false);
+    }
+  }, []);
   const activeSpaceId = useWorkflowStore((s) => s.activeSpaceId);
   const activeSpace = useWorkflowStore((s) => s.spaces.find((sp) => sp.id === s.activeSpaceId));
   const [shareModalOpen, setShareModalOpen] = useState(false);
@@ -2220,6 +2247,8 @@ export default function WorkflowCanvas() {
           canRedo={canRedo}
           onOpenSettings={() => setSettingsOpen(true)}
           onShare={() => setShareModalOpen(true)}
+          onExport={handleExport}
+          exporting={exporting}
           isPublic={activeSpace?.isPublic ?? false}
         />
 
