@@ -38,7 +38,7 @@ export const MODEL_GROUPS: ModelGroup[] = [
     models: [
       { id: "gemini-3.1-pro", label: "Gemini 3.1 Pro", desc: "Pro",  api: "chat", endpoint: `${KIE}/gemini-3.1-pro/v1/chat/completions` },
       { id: "gemini-3-flash", label: "Gemini Flash",   desc: "Fast", api: "chat", endpoint: `${KIE}/gemini-3-flash/v1/chat/completions` },
-      { id: "gemini-3-6-flash", label: "Gemini 3.6 Flash", desc: "New", api: "chat", endpoint: `${KIE}/gemini-3-6-flash-openai/v1/chat/completions` },
+      { id: "gemini-3-6-flash-openai", label: "Gemini 3.6 Flash", desc: "New", api: "chat", endpoint: `${KIE}/gemini-3-6-flash-openai/v1/chat/completions` },
     ],
   },
   {

@@ -75,7 +75,7 @@ function parseSpec(md) {
   const indent = (l) => l.length - l.trimStart().length;
   const models = [];
   const input = [];
-  let postsTo = (md.match(/^\s{2}(\/api\/[^\s:]+):/m) || [])[1] || "";
+  let postsTo = (md.match(/^\s{2}(\/[A-Za-z0-9/_.{}-]+):\s*$/m) || [])[1] || "";
 
   for (let i = 0; i < lines.length; i++) {
     const t = lines[i].trim();
@@ -117,6 +117,13 @@ function parseSpec(md) {
         }
       }
     }
+  }
+  if (!models.length) {
+    // Chat pages often name the model in prose or in the endpoint path instead of an enum.
+    const prose = md.match(/model name\.? Allowed values: `([^`]+)`/i);
+    if (prose) models.push(prose[1]);
+    const path = md.match(/^\s{2}\/([a-z0-9.\-]+)\/v1\/chat\/completions:/m);
+    if (!models.length && path) models.push(path[1]);
   }
   return { models, input, postsTo };
 }
