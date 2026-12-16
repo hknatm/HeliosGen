@@ -1,4 +1,4 @@
-import { IMAGE_MODELS } from "../lib/modelConfig";
+import { IMAGE_MODELS, VIDEO_MODELS } from "../lib/modelConfig";
 
 let failures = 0;
 function assert(condition: boolean, message: string) {
@@ -44,6 +44,24 @@ for (const [id, text, edit] of [
   const m = IMAGE_MODELS.find((item) => item.id === id);
   assert(m?.textOnlyApiId === text && m?.apiId === edit, `${id} uses the documented text and edit API ids`);
 }
+
+// Video models: unique ids. Models with their own payload branch (Veo, Kling, Gemini Omni)
+// map references themselves, so the generic field checks apply only to H3 below.
+const videoIds = new Set<string>();
+for (const m of VIDEO_MODELS) {
+  assert(!videoIds.has(m.id), `video ${m.id} has a unique id`);
+  videoIds.add(m.id);
+}
+
+const h3 = VIDEO_MODELS.find((m) => m.id === "minimax-h3");
+assert(h3?.apiId === "minimax-h3/text-to-video" && h3?.imageApiId === "minimax-h3/image-to-video", "MiniMax H3 uses the documented text and image endpoints");
+assert(h3?.apiInput.useMinimaxH3 === true, "MiniMax H3 opts into its payload branch");
+assert(!!h3?.apiInput.firstFrameKey && !!h3?.apiInput.lastFrameKey, "MiniMax H3 declares first/last frame fields");
+assert(h3?.apiInput.referenceImagesKey === "reference_image_urls" && h3?.maxResources === 9, "MiniMax H3 sends up to 9 reference images");
+assert(h3?.apiInput.referenceVideosKey === "reference_video_urls" && h3?.maxReferenceVideos === 3, "MiniMax H3 sends up to 3 reference videos");
+assert(h3?.apiInput.referenceAudiosKey === "reference_audio_urls" && h3?.maxReferenceAudios === 3, "MiniMax H3 sends up to 3 reference audios");
+assert(h3?.durations.length === 12 && h3.apiInput.durationMin === 4 && h3.apiInput.durationMax === 15, "MiniMax H3 durations span 4-15s");
+assert(h3?.defaultResolution === "2K" && h3.resolutions?.join() === "768P,2K", "MiniMax H3 offers 768P and 2K");
 
 if (failures) process.exit(1);
 console.log("\nAll model config tests passed.");
