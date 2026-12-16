@@ -13,7 +13,13 @@ function hashBuffer(buf: Buffer): string {
   return createHash("sha256").update(buf).digest("hex");
 }
 
-function ext(contentType: string): string {
+export function ext(contentType: string): string {
+  if (contentType.startsWith("audio/")) {
+    if (contentType.includes("mpeg") || contentType.includes("mp3")) return "mp3";
+    if (contentType.includes("wav"))  return "wav";
+    if (contentType.includes("ogg"))  return "ogg";
+    return "m4a"; // audio/mp4, audio/aac, audio/x-m4a
+  }
   if (contentType.includes("mp4"))  return "mp4";
   if (contentType.includes("webm")) return "webm";
   if (contentType.includes("png"))  return "png";

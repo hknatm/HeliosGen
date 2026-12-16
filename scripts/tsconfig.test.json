@@ -12,6 +12,7 @@
   },
   "include": [
     "../lib/guest/db.ts",
+    "../lib/guest/localStorage.ts",
     "../lib/assetSrc.ts",
     "../lib/callbackPayload.ts",
     "../lib/remoteMedia.ts",
