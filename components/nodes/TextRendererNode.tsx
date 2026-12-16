@@ -1,5 +1,7 @@
 "use client";
 
+import { textModelOptions } from "@/lib/models";
+import { useDisabledModels } from "@/lib/enabledModels";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Handle, Node, NodeProps, Position } from "@xyflow/react";
 import CornerResizer from "./CornerResizer";
@@ -29,11 +31,6 @@ import { createClient } from "@/lib/supabase/client";
 import { useGeneratingBorderAnimation } from "@/lib/useGeneratingBorderAnimation";
 
 type TextRendererNodeType = Node<NodeData, "textRendererNode">;
-
-const MODELS = [
-  { id: "claude-sonnet-4-6", label: "Claude Sonnet 4.6" },
-  { id: "claude-haiku-4-5", label: "Claude Haiku 4.5" },
-];
 
 const EMPTY_TEXT: TextContent = {
   eyebrow: "", title: "", subtitle: "", bullets: [""], cta: "",
@@ -189,8 +186,9 @@ export default function TextRendererNode({ id, data, selected }: NodeProps<TextR
     window.addEventListener("aiui-custom-provider-models-changed", refresh);
     return () => window.removeEventListener("aiui-custom-provider-models-changed", refresh);
   }, []);
+  const disabledModels = useDisabledModels();
   const modelOptions = [
-    ...MODELS,
+    ...textModelOptions(disabledModels, model),
     ...customModels.filter((m) => m.enabled !== false).map((item) => ({ id: customModelId(item.id), label: item.name })),
   ];
 

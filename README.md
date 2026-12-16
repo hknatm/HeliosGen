@@ -113,9 +113,16 @@ Models live in `lib/modelConfig.ts`. To see what Kie.ai has published that the a
 
 ```bash
 pnpm kie:models                    # image models in the docs but not configured
-pnpm kie:models -- --video         # same for video (or --all)
+pnpm kie:models -- --video         # same for video
+pnpm kie:models -- --text          # same for text (chat) models
+pnpm kie:models -- --all           # image, video and text
 pnpm kie:models show <apiId>       # input fields, ratios and limits for one model
 ```
+
+Text models live in `lib/models.ts`. Each declares its wire format (`claude`, `chat` or `responses`), and `/api/assistant` routes on it.
+
+### Switching models on and off
+**Settings → Image / Video / Text Models** has a switch on every model. Switched-off models disappear from the pickers (gallery, nodes, chat) but keep working in existing nodes and saved workflows. Everything is on by default, and the choice is stored on the server so every browser sees the same list.
 
 It reads the public docs index (no API key), never edits the repo, and flags configured models that disappeared from the docs. Add an entry to `lib/modelConfig.ts`, then run `pnpm test`.
 

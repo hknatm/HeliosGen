@@ -2,6 +2,7 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { IMAGE_MODELS, VIDEO_MODELS } from "@/lib/modelConfig";
 import { MODEL_GROUPS } from "@/lib/models";
+import { loadDisabledModels, saveDisabledModels, useDisabledModels, withModelEnabled } from "@/lib/enabledModels";
 import { createClient } from "@/lib/supabase/client";
 import { useWorkflowStore } from "@/lib/store";
 import { PROVIDERS, ProviderId, loadModelProviders, saveModelProviders, getModelProvider } from "@/lib/providers";
@@ -219,9 +220,9 @@ const NAV_DESCRIPTIONS: Record<NavId, string> = {
   "text-rendering": "Fonts and defaults for deterministic text overlays.",
   "api-keys": "Connect Kie.ai, Azure and Codex. Keys stay on the server.",
   "custom-provider": "OpenAI-compatible endpoint, its models and Vision capability.",
-  "image-models": "Choose which provider serves each image model.",
-  "video-models": "Choose which provider serves each video model.",
-  "text-models": "Text and Vision model routing for AI nodes.",
+  "image-models": "Switch image models on or off.",
+  "video-models": "Switch video models on or off.",
+  "text-models": "Switch text models on or off.",
   "text-prompts": "Default system prompt and named presets for AI Agent and Vision nodes.",
   debug: "Developer diagnostics.",
 };
@@ -330,6 +331,31 @@ function ProviderToggle({
 
 /* ─── Model row ─────────────────────────────────────────────────────────────── */
 
+/* ─── On/off switch shared by every model list ──────────────────────────────── */
+
+function ModelSwitch({ id, name }: { id: string; name: string }) {
+  const disabled = useDisabledModels();
+  const on = !disabled.has(id);
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={on}
+      aria-label={`${on ? "Disable" : "Enable"} ${name}`}
+      onClick={() => saveDisabledModels(withModelEnabled(loadDisabledModels(), id, !on))}
+      style={{
+        flexShrink: 0, width: 34, height: 20, borderRadius: 999, padding: 2,
+        border: "1px solid rgba(255,255,255,0.1)", cursor: "pointer",
+        background: on ? "rgba(45,212,191,0.55)" : "rgba(255,255,255,0.08)",
+        display: "flex", alignItems: "center", justifyContent: on ? "flex-end" : "flex-start",
+        transition: "background 0.15s",
+      }}
+    >
+      <span style={{ width: 14, height: 14, borderRadius: "50%", background: on ? "#fff" : "rgba(255,255,255,0.45)" }} />
+    </button>
+  );
+}
+
 function ModelRow({
   id,
   name,
@@ -347,6 +373,7 @@ function ModelRow({
   onChange: (v: ProviderId) => void;
   azureSupported: boolean;
 }) {
+  const off = useDisabledModels().has(id);
   return (
     <div
       style={{
@@ -357,6 +384,7 @@ function ModelRow({
         borderRadius: "10px",
         background: "rgba(255,255,255,0.02)",
         border: "1px solid rgba(255,255,255,0.05)",
+        opacity: off ? 0.55 : 1,
       }}
     >
       {/* Labels */}
@@ -387,6 +415,7 @@ function ModelRow({
 
       {/* Provider toggle — only shown for models with more than one backend to choose from */}
       {azureSupported && <ProviderToggle modelId={id} value={value} onChange={onChange} />}
+      <ModelSwitch id={id} name={name} />
     </div>
   );
 }
@@ -1061,7 +1090,7 @@ function ImageModelsPanel({
           Image Models
         </h2>
         <p style={{ fontSize: "12px", color: "rgba(255,255,255,0.28)", marginTop: "6px", lineHeight: 1.5 }}>
-          Choose which provider serves each image model. Azure-capable models show a deployment name field when Azure is selected.
+          Switch models on or off. Turned-off models are hidden from pickers; existing nodes and workflows that use them keep working. Azure-capable models show a deployment name field when Azure is selected.
         </p>
       </div>
       <ProviderLegend />
@@ -1106,7 +1135,7 @@ function VideoModelsPanel({
           Video Models
         </h2>
         <p style={{ fontSize: "12px", color: "rgba(255,255,255,0.28)", marginTop: "6px", lineHeight: 1.5 }}>
-          Choose which provider serves each video model.
+          Switch models on or off. Turned-off models are hidden from pickers; existing nodes and workflows that use them keep working.
         </p>
       </div>
       <ProviderLegend />
@@ -1151,7 +1180,7 @@ function TextModelsPanel({
           Text Models
         </h2>
         <p style={{ fontSize: "12px", color: "rgba(255,255,255,0.28)", marginTop: "6px", lineHeight: 1.5 }}>
-          Configure AI text models for chat. Azure Auto uses your Azure Foundry credentials from the API Keys tab.
+          Switch text models on or off. Turned-off models are hidden from the chat and AI node pickers; existing nodes that use them keep working.
         </p>
       </div>
 
@@ -1184,16 +1213,7 @@ function TextModelsPanel({
                       Kie.ai · {m.desc}
                     </div>
                   </div>
-                  <span style={{
-                    display: "flex", alignItems: "center", gap: "5px",
-                    padding: "3px 8px", borderRadius: "6px",
-                    background: "rgba(255,255,255,0.05)", border: "1px solid rgba(255,255,255,0.08)",
-                    fontSize: "11px", fontWeight: 500, color: "rgba(255,255,255,0.4)",
-                    whiteSpace: "nowrap",
-                  }}>
-                    <span style={{ fontWeight: 700, color: "rgba(255,255,255,0.55)" }}>K</span>
-                    Kie.ai
-                  </span>
+                  <ModelSwitch id={m.id} name={m.label} />
                 </div>
               ))}
             </div>

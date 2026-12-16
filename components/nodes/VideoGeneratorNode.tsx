@@ -13,6 +13,7 @@ import { createClient } from "@/lib/supabase/client";
 import { useReadOnly } from "@/lib/readOnlyContext";
 import { ShieldBan } from "lucide-react";
 import { VIDEO_MODELS as VIDEO_MODEL_CFG } from "@/lib/modelConfig";
+import { pickableModels, useDisabledModels } from "@/lib/enabledModels";
 import { useGeneratingBorderAnimation } from "@/lib/useGeneratingBorderAnimation";
 import MissingInputWarning from "./MissingInputWarning";
 
@@ -366,6 +367,8 @@ export default function VideoGeneratorNode({ id, data, selected }: NodeProps<Vid
   // ── Data ──────────────────────────────────────────────────────────────────
   const videoModelId = (data.videoModel as string) ?? "kling-3.0";
   const cfg = VIDEO_MODEL_CFG.find((m) => m.id === videoModelId) ?? VIDEO_MODEL_CFG[0];
+  const disabledModels = useDisabledModels();
+  const pickableVideoModels = pickableModels(VIDEO_MODEL_CFG, disabledModels, videoModelId);
 
   const mode = (data.klingMode as string) ?? cfg.defaultMode ?? "";
   const resolution = (data.grokResolution as string) ?? cfg.defaultResolution ?? "";
@@ -1786,13 +1789,13 @@ export default function VideoGeneratorNode({ id, data, selected }: NodeProps<Vid
                     <ChevronIcon open={modelOpen} />
                   </Pill>
                   <FloatMenu open={modelOpen}>
-                    {[...new Set(VIDEO_MODEL_CFG.map(m => m.provider))].map((provider, pi) => (
+                    {[...new Set(pickableVideoModels.map(m => m.provider))].map((provider, pi) => (
                       <Fragment key={provider}>
                         {pi > 0 && <div style={{ height: "1px", background: "rgba(255,255,255,0.06)", margin: "4px 8px" }} />}
                         <div style={{ padding: "5px 10px 3px", fontSize: "10px", color: "rgba(255,255,255,0.22)", textTransform: "uppercase", letterSpacing: "0.09em", fontWeight: 500 }}>
                           {provider}
                         </div>
-                        {VIDEO_MODEL_CFG.filter(m => m.provider === provider).map(m => (
+                        {pickableVideoModels.filter(m => m.provider === provider).map(m => (
                           <button
                             key={m.id}
                             onMouseDown={(e) => e.stopPropagation()}

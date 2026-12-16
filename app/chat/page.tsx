@@ -5,7 +5,8 @@ import { flushSync } from "react-dom";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useChatSessionStore, type StoredMessage, type ChatSession } from "@/lib/chatSessionStore";
 import { getToken } from "@/lib/galleryUtils";
-import { MODEL_GROUPS, MODELS, type ModelId } from "@/lib/models";
+import { MODEL_GROUPS, MODELS, pickableGroups, type ModelId } from "@/lib/models";
+import { useDisabledModels } from "@/lib/enabledModels";
 import { getSystemPrompt } from "@/lib/systemPrompt";
 import { Send, ChevronUp, Copy, Check } from "lucide-react";
 import { motion } from "motion/react";
@@ -52,10 +53,12 @@ function ModelPicker({
     return () => window.removeEventListener("aiui-custom-provider-models-changed", refresh);
   }, []);
 
+  const disabledModels = useDisabledModels();
+  const kieGroups = pickableGroups(MODEL_GROUPS, disabledModels, model);
   const enabledCustomModels = customModels.filter((m) => m.enabled !== false);
   const modelGroups = enabledCustomModels.length > 0
-    ? [...MODEL_GROUPS, { label: loadCustomProviderConfig().name.trim() || "Custom Provider", models: enabledCustomModels.map((m) => ({ id: customModelId(m.id), label: m.name, desc: "Custom" })) }]
-    : MODEL_GROUPS;
+    ? [...kieGroups, { label: loadCustomProviderConfig().name.trim() || "Custom Provider", models: enabledCustomModels.map((m) => ({ id: customModelId(m.id), label: m.name, desc: "Custom" })) }]
+    : kieGroups;
   const current = modelGroups.flatMap((group) => group.models).find(m => m.id === model) ?? MODELS.find(m => m.id === model);
   const dropPos = direction === "up"
     ? { bottom: "calc(100% + 6px)" }

@@ -3,7 +3,8 @@ import { useEffect, useRef, useState, useCallback } from "react";
 import { flushSync } from "react-dom";
 import { createClient } from "@/lib/supabase/client";
 import { getToken } from "@/lib/galleryUtils";
-import { MODEL_GROUPS, MODELS, type ModelId } from "@/lib/models";
+import { MODEL_GROUPS, MODELS, pickableGroups, type ModelId } from "@/lib/models";
+import { useDisabledModels } from "@/lib/enabledModels";
 import { useChatSessionStore } from "@/lib/chatSessionStore";
 import { getSystemPrompt } from "@/lib/systemPrompt";
 import { customModelId, loadCustomProviderConfig, loadCustomProviderModels } from "@/lib/customProvider";
@@ -34,10 +35,12 @@ export function QuickAssist() {
   const { createSession, upsertSession } = useChatSessionStore();
   const disabledIds: string[] = [];
   const [customModels, setCustomModels] = useState(() => loadCustomProviderModels());
+  const disabledModels = useDisabledModels();
+  const kieGroups = pickableGroups(MODEL_GROUPS, disabledModels, model);
   const enabledCustomModels = customModels.filter((m) => m.enabled !== false);
   const modelGroups = enabledCustomModels.length > 0
-    ? [...MODEL_GROUPS, { label: loadCustomProviderConfig().name.trim() || "Custom Provider", models: enabledCustomModels.map((m) => ({ id: customModelId(m.id), label: m.name, desc: "Custom" })) }]
-    : MODEL_GROUPS;
+    ? [...kieGroups, { label: loadCustomProviderConfig().name.trim() || "Custom Provider", models: enabledCustomModels.map((m) => ({ id: customModelId(m.id), label: m.name, desc: "Custom" })) }]
+    : kieGroups;
 
   useEffect(() => {
     const refresh = () => setCustomModels(loadCustomProviderModels());

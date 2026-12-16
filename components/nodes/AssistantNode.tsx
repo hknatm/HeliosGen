@@ -1,4 +1,6 @@
 "use client";
+import { textModelOptions } from "@/lib/models";
+import { useDisabledModels } from "@/lib/enabledModels";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import GenerateButton from "@/components/nodes/GenerateButton";
 import { Handle, Position, NodeProps, Node } from "@xyflow/react";
@@ -28,12 +30,6 @@ const NAMESPACE_META: Record<string, { color: string; bg: string; border: string
   style:     { color: "#7dd3fc", bg: "rgba(56,189,248,0.12)", border: "rgba(56,189,248,0.24)" },
   brand:     { color: "#5eead4", bg: "rgba(45,212,191,0.12)", border: "rgba(45,212,191,0.24)" },
 };
-
-const MODELS = [
-  { id: MULTIMODAL_AGENT_MODEL, label: "GPT 5.2 · Vision" },
-  { id: "claude-sonnet-4-6", label: "Claude Sonnet 4.6" },
-  { id: "claude-haiku-4-5", label: "Claude Haiku 4.5" },
-];
 
 export default function AssistantNode({ id, data, selected }: NodeProps<AssistantNodeType>) {
   const readOnly = useReadOnly();
@@ -84,8 +80,10 @@ export default function AssistantNode({ id, data, selected }: NodeProps<Assistan
   ), [structuredContext]);
   const [customModels, setCustomModels] = useState(() => loadCustomProviderModels());
   const [systemPromptPresets, setSystemPromptPresets] = useState<SystemPromptPreset[]>(() => loadSystemPromptSettings().presets);
+  const disabledModels = useDisabledModels();
   const modelOptions = [
-    ...MODELS,
+    { id: MULTIMODAL_AGENT_MODEL, label: "GPT 5.2 · Vision" },
+    ...textModelOptions(disabledModels, model).filter((m) => m.id !== MULTIMODAL_AGENT_MODEL),
     ...customModels.filter((m) => m.enabled !== false).map((item) => ({
       id: customModelId(item.id),
       label: item.name,

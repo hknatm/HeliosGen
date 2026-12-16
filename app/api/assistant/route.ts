@@ -9,6 +9,8 @@ import { customModelName, customProviderHeaders, customProviderUrl, isCustomMode
 import { ensureR2 } from "@/lib/r2";
 import { GUEST_MODE } from "@/lib/guestMode";
 import { uploadReferenceImagesToKie } from "@/lib/kieReferenceUpload";
+import { findTextModel } from "@/lib/models";
+import { responsesToChatStream, toResponsesRequest } from "@/lib/responsesApi";
 import { MAX_AGENT_REFERENCES, MULTIMODAL_AGENT_MODEL, type ReferenceImage } from "@/lib/referenceBundle";
 
 type TextContent = { type: "text"; text: string };
@@ -70,13 +72,6 @@ function streamingResponse(body: ReadableStream<Uint8Array> | null): Response {
     },
   });
 }
-
-// Models that use OpenAI-compatible chat/completions endpoint
-const OPENAI_COMPAT_ENDPOINTS: Record<string, string> = {
-  "gemini-3-flash":  "https://api.kie.ai/gemini-3-flash/v1/chat/completions",
-  "gemini-3.1-pro":  "https://api.kie.ai/gemini-3.1-pro/v1/chat/completions",
-  "gpt-5-2":         "https://api.kie.ai/gpt-5-2/v1/chat/completions",
-};
 
 const AZURE_API_VERSION = "2024-04-01-preview";
 
@@ -347,7 +342,8 @@ async function handle(req: NextRequest, body: AssistantBody): Promise<Response> 
     );
   }
 
-  const openaiEndpoint = OPENAI_COMPAT_ENDPOINTS[model];
+  const textModel = findTextModel(model);
+  const openaiEndpoint = textModel?.api === "chat" ? textModel.endpoint : undefined;
 
   if (references.length > 0) {
     try {
@@ -365,6 +361,28 @@ async function handle(req: NextRequest, body: AssistantBody): Promise<Response> 
     .map((message) => textContent(message.content))
     .join("\n\n");
   const claudeMessages = messages.filter((message) => message.role !== "system");
+
+  const kieHeaders = { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" };
+
+  // Responses-format models: send typed input, then rewrite the event stream as
+  // chat-completions chunks so every client keeps one parser.
+  if (textModel?.api === "responses" && textModel.endpoint) {
+    const upstream = await fetch(textModel.endpoint, {
+      method: "POST",
+      cache: "no-store",
+      headers: kieHeaders,
+      body: JSON.stringify(toResponsesRequest(textModel.id, messages)),
+      signal: req.signal,
+    });
+    if (!upstream.ok || !upstream.body) {
+      const errText = await upstream.text().catch(() => "");
+      return new Response(JSON.stringify({ error: errText || `Model request failed (${upstream.status}).` }), {
+        status: upstream.ok ? 502 : upstream.status,
+        headers: { "Content-Type": "application/json" },
+      });
+    }
+    return streamingResponse(upstream.body.pipeThrough(responsesToChatStream()));
+  }
 
   const upstream = openaiEndpoint
     ? await fetch(openaiEndpoint, {

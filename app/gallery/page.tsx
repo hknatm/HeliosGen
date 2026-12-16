@@ -3,6 +3,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState, Suspense } fr
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { createPortal } from "react-dom";
 import { createClient } from "@/lib/supabase/client";
+import { pickableModels, useDisabledModels } from "@/lib/enabledModels";
 import { IMAGE_MODELS, VIDEO_MODELS, AZURE_POPULAR_SIZES, validateAzureCustomSize } from "@/lib/modelConfig";
 import { PROVIDERS, getModelProvider, setModelProvider, modelHasProviderChoice } from "@/lib/providers";
 import { useWorkflowStore } from "@/lib/store";
@@ -564,6 +565,7 @@ function GalleryInner() {
 
   const isVideo = tab === "videos";
   const models = isVideo ? VIDEO_MODELS : IMAGE_MODELS;
+  const disabledModels = useDisabledModels();
 
   const skipNextModelEffect = useRef(false);
 
@@ -3970,7 +3972,7 @@ function GalleryInner() {
                   value={modelId}
                   onChange={setModelId}
                   disabled={submitting}
-                  options={models.map(m => ({
+                  options={(pickableModels<{ id: string; name: string }>(models, disabledModels, modelId) as typeof models).map(m => ({
                     value: m.id,
                     label: m.name,
                     group: ("provider" in m ? (m as { provider: string }).provider : undefined),

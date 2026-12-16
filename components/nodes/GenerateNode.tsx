@@ -18,6 +18,7 @@ import { assetSrc } from "@/lib/galleryUtils";
 type GenerateNodeType = Node<NodeData, "generateNode">;
 
 import { ShieldBan } from "lucide-react";
+import { pickableModels, useDisabledModels } from "@/lib/enabledModels";
 import { IMAGE_MODELS, AZURE_POPULAR_SIZES, validateAzureCustomSize } from "@/lib/modelConfig";
 import { PROVIDERS, ProviderId, getModelProvider, setModelProvider, modelHasProviderChoice } from "@/lib/providers";
 import { useGeneratingBorderAnimation } from "@/lib/useGeneratingBorderAnimation";
@@ -374,8 +375,9 @@ export default function GenerateNode({ id, data, selected }: NodeProps<GenerateN
     });
   }, [id, updateNodeData]);
 
-  const modelOptions = MODELS;
+  const disabledModels = useDisabledModels();
   const model = (data.model as string) ?? "nano-banana-2";
+  const modelOptions = pickableModels(MODELS, disabledModels, model);
   const caps = MODEL_CAPS[model] ?? DEFAULT_CAPS;
   const modelInfo = modelOptions.find((item) => item.id === model) ?? MODELS[0];
   const quality = (data.quality as string) ?? "1k";

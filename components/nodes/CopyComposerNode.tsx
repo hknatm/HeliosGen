@@ -1,5 +1,7 @@
 "use client";
 
+import { textModelOptions } from "@/lib/models";
+import { useDisabledModels } from "@/lib/enabledModels";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Handle, Node, NodeProps, Position } from "@xyflow/react";
 import CornerResizer from "./CornerResizer";
@@ -21,11 +23,6 @@ import { createClient } from "@/lib/supabase/client";
 import { useGeneratingBorderAnimation } from "@/lib/useGeneratingBorderAnimation";
 
 type CopyComposerNodeType = Node<NodeData, "copyComposerNode">;
-
-const MODELS = [
-  { id: "claude-sonnet-4-6", label: "Claude Sonnet 4.6" },
-  { id: "claude-haiku-4-5", label: "Claude Haiku 4.5" },
-];
 
 const NAMESPACE_META: Record<string, { label: string; color: string; bg: string; border: string }> = {
   variables: { label: "VARIABLES", color: "#ddd6fe", bg: "rgba(167,139,250,0.12)", border: "rgba(167,139,250,0.24)" },
@@ -72,8 +69,9 @@ export default function CopyComposerNode({ id, data, selected }: NodeProps<CopyC
     return () => window.removeEventListener("aiui-custom-provider-models-changed", refresh);
   }, []);
 
+  const disabledModels = useDisabledModels();
   const modelOptions = [
-    ...MODELS,
+    ...textModelOptions(disabledModels, model),
     ...customModels.filter((m) => m.enabled !== false).map((item) => ({ id: customModelId(item.id), label: item.name })),
   ];
 

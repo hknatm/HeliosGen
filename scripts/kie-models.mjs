@@ -5,7 +5,8 @@
 //
 //   node scripts/kie-models.mjs                 image models: new vs configured
 //   node scripts/kie-models.mjs --video         same for video models
-//   node scripts/kie-models.mjs --all           both
+//   node scripts/kie-models.mjs --text          text (chat) models
+//   node scripts/kie-models.mjs --all           image, video and text
 //   node scripts/kie-models.mjs show <apiId>    input schema for one model
 //   node scripts/kie-models.mjs --json          machine-readable output
 //   add --refresh to bypass the 1h response cache
@@ -20,10 +21,11 @@ import { join } from "node:path";
 
 const BASE = "https://docs.kie.ai";
 const CONFIG = new URL("../lib/modelConfig.ts", import.meta.url);
+const TEXT_MODELS = new URL("../lib/models.ts", import.meta.url);
 const args = process.argv.slice(2);
 const wantJson = args.includes("--json");
 const showId = args[0] === "show" ? args[1] : null;
-const kinds = args.includes("--all") ? ["Image", "Video"] : args.includes("--video") ? ["Video"] : ["Image"];
+const kinds = args.includes("--all") ? ["Image", "Video", "Chat"] : args.includes("--video") ? ["Video"] : args.includes("--text") ? ["Chat"] : ["Image"];
 
 const CACHE_DIR = join(tmpdir(), "kie-models-cache");
 const CACHE_MS = 60 * 60 * 1000;
@@ -125,7 +127,8 @@ function configured() {
   const split = src.indexOf("export const VIDEO_MODELS");
   const grab = (s) => new Set([...s.matchAll(/(?:apiId|textOnlyApiId|imageToVideoApiId|\w*ApiId):\s*"([^"]+)"/g)].map((m) => m[1]));
   const imageEnd = src.indexOf("// ── Video models");
-  return { Image: grab(src.slice(0, imageEnd > 0 ? imageEnd : split)), Video: grab(src.slice(imageEnd > 0 ? imageEnd : 0)) };
+  const text = new Set([...readFileSync(TEXT_MODELS, "utf8").matchAll(/id:\s*"([^"]+)"/g)].map((m) => m[1]));
+  return { Image: grab(src.slice(0, imageEnd > 0 ? imageEnd : split)), Video: grab(src.slice(imageEnd > 0 ? imageEnd : 0)), Chat: text };
 }
 
 async function pool(items, n, fn) {
@@ -141,7 +144,7 @@ async function main() {
   const index = await get(`${BASE}/llms.txt`);
 
   if (showId) {
-    const all = ["Image", "Video"].flatMap((k) => parseIndex(index, k));
+    const all = ["Image", "Video", "Chat"].flatMap((k) => parseIndex(index, k));
     const hits = [];
     await pool(all, 3, async (e) => {
       const s = parseSpec(await get(e.url));

@@ -4,6 +4,7 @@ import { useEffect, useRef } from "react";
 import { useChatSessionStore } from "./chatSessionStore";
 import { useWorkflowStore } from "./store";
 import { loadTheme, normalizeTheme, saveTheme } from "./theme";
+import { DISABLED_MODELS_EVENT, DISABLED_MODELS_KEY } from "./enabledModels";
 import { REFERENCE_PRESETS_CHANGED_EVENT, REFERENCE_PRESETS_STORAGE_KEY } from "./referencePresets";
 
 /**
@@ -29,6 +30,7 @@ const LOCAL_STORAGE_KEYS: Record<string, string> = {
   systemPrompts: "aiui-system-prompts",
   referencePresets: REFERENCE_PRESETS_STORAGE_KEY,
   modelProviders: "aiui-model-providers",
+  disabledModels: DISABLED_MODELS_KEY,
   textFonts: "aiui-text-fonts",
   textRenderingSettings: "aiui-text-rendering-settings",
   theme: "aiui-theme",
@@ -57,6 +59,7 @@ function writeLocal(key: string, value: unknown) {
       systemPrompts: "aiui-system-prompts-changed",
       referencePresets: REFERENCE_PRESETS_CHANGED_EVENT,
       modelProviders: "aiui-providers-changed",
+      disabledModels: DISABLED_MODELS_EVENT,
       textFonts: "aiui-text-fonts-changed",
       textRenderingSettings: "aiui-text-rendering-settings-changed",
       theme: "aiui-theme-changed",
@@ -126,6 +129,12 @@ const SETTINGS: Record<string, SettingAccessor> = {
     read: () => readLocal("modelProviders"),
     write: (v) => writeLocal("modelProviders", v),
     isEmpty: (v) => !v || typeof v !== "object" || Object.keys(v as object).length === 0,
+  },
+  disabledModels: {
+    read: () => readLocal("disabledModels"),
+    write: (v) => writeLocal("disabledModels", v),
+    // An empty list is a real value (everything on) and must still sync.
+    isEmpty: (v) => !Array.isArray(v),
   },
   textFonts: {
     read: () => readLocal("textFonts"),
@@ -226,6 +235,7 @@ export function useSettingsSync() {
       ["aiui-system-prompts-changed", "systemPrompts"],
       [REFERENCE_PRESETS_CHANGED_EVENT, "referencePresets"],
       ["aiui-providers-changed", "modelProviders"],
+      [DISABLED_MODELS_EVENT, "disabledModels"],
       ["aiui-text-fonts-changed", "textFonts"],
       ["aiui-text-rendering-settings-changed", "textRenderingSettings"],
       ["aiui-theme-changed", "theme"],
