@@ -1,6 +1,6 @@
 // Shared node type definitions — imported by both Sidebar and NodePickerMenu
 import React from "react";
-import { MessageSquare, Image, Film, Sparkles, Bot, Clapperboard, Braces, Combine, Palette, ImagePlus, Type, Layers, PenLine, ScanEye, LayoutGrid } from "lucide-react";
+import { MessageSquare, Image, Film, Sparkles, Bot, Clapperboard, Braces, Combine, Palette, ImagePlus, Type, Layers, PenLine, ScanEye, LayoutGrid, StickyNote } from "lucide-react";
 
 export type NodeCategory = "generators" | "resources";
 
@@ -23,6 +23,7 @@ export const NODE_META: Record<
   visionNode:         { accent: "#38bdf8", bg: "#0c2a40",  bigIcon: <ScanEye     size={18} strokeWidth={1.7} /> },
   promptComposerNode: { accent: "#f472b6", bg: "#4a102f",  bigIcon: <Combine     size={18} strokeWidth={1.7} /> },
   copyComposerNode:   { accent: "#a78bfa", bg: "#25154a",  bigIcon: <PenLine     size={18} strokeWidth={1.7} /> },
+  noteNode:           { accent: "#94a3b8", bg: "#1b2230",  bigIcon: <StickyNote  size={18} strokeWidth={1.7} /> },
 };
 
 export const NODES: Array<{
@@ -92,6 +93,14 @@ export const NODES: Array<{
     },
 
     /* ── Resources ──────────────────────────────────────────────────────────── */
+    {
+      type: "noteNode",
+      category: "resources",
+      canReceiveConnection: false,
+      icon: <StickyNote size={14} strokeWidth={1.5} />,
+      label: "Note",
+      description: "Coloured panel to label and explain a group of nodes",
+    },
     {
       type: "variableNode",
       category: "resources",
@@ -201,6 +210,7 @@ export const NODE_SIZE: Record<string, { w: number; h: number }> = {
   promptNode: { w: NODE_WIDTH.wide, h: 250 },
   imageInputNode: { w: NODE_WIDTH.wide, h: 420 },
   videoInputNode: { w: 220, h: 180 },
+  noteNode: { w: 420, h: 260 },
   variableNode: { w: NODE_WIDTH.compact, h: 220 },
   brandProfileNode: { w: NODE_WIDTH.standard, h: 310 },
   styleProfileNode: { w: NODE_WIDTH.standard, h: 460 },

@@ -52,6 +52,7 @@ import TextContentNode from "./nodes/TextContentNode";
 import TextRendererNode from "./nodes/TextRendererNode";
 import CopyComposerNode from "./nodes/CopyComposerNode";
 import GroupNode from "./nodes/GroupNode";
+import NoteNode from "./nodes/NoteNode";
 import NodePickerMenu, { DropState } from "./NodePickerMenu";
 import SelectionToolbar from "./SelectionToolbar";
 import CanvasToolbar from "./CanvasToolbar";
@@ -94,6 +95,7 @@ const nodeTypes = {
   promptComposerNode: PromptComposerNode,
   copyComposerNode: CopyComposerNode,
   groupNode: GroupNode,
+  noteNode: NoteNode,
 };
 
 const edgeTypes = {

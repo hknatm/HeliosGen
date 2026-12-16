@@ -26,7 +26,7 @@ const SECTIONS: Array<{ id: string; label: string; nodeTypes: string[] }> = [
   {
     id: "resources",
     label: "INPUTS",
-    nodeTypes: ["variableNode", "styleProfileNode", "promptNode"],
+    nodeTypes: ["variableNode", "styleProfileNode", "promptNode", "noteNode"],
   },
 ];
 
@@ -106,6 +106,7 @@ export default function AddNodeMenu({ anchorRect, onClose }: AddNodeMenuProps) {
         textRendererNode: "TEXT OVERLAY",
         promptComposerNode: "COMPOSER",
         copyComposerNode: "COPY COMPOSER",
+        noteNode: "NOTE",
       };
       const label = type === "variableNode" ? `VARIABLE #${count}`
         : type === "brandProfileNode" ? `BRAND #${count}`
@@ -166,6 +167,9 @@ export default function AddNodeMenu({ anchorRect, onClose }: AddNodeMenuProps) {
         id: nodeId,
         type,
         position: { x: nodeX, y: nodeY },
+        // A note is a backdrop for other nodes, so it sits beneath them. React Flow
+        // adds 1000 to a selected node, so -1001 keeps it behind while selected too.
+        ...(type === "noteNode" ? { zIndex: -1001 } : {}),
         style:
           type === "imageInputNode" || type === "videoInputNode"
             ? { width: size.w }

@@ -271,6 +271,7 @@ export function getNodeLabel(type: string, n: number): string {
     textRendererNode:    `Text Overlay #${n}`,
     promptComposerNode:  `Prompt Composer #${n}`,
     copyComposerNode:    `Copy Composer #${n}`,
+    noteNode:            `Note #${n}`,
   };
   return map[type] ?? `Node #${n}`;
 }

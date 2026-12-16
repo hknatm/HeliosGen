@@ -30,6 +30,7 @@ import TextContentNode from "@/components/nodes/TextContentNode";
 import TextRendererNode from "@/components/nodes/TextRendererNode";
 import CopyComposerNode from "@/components/nodes/CopyComposerNode";
 import GroupNode from "@/components/nodes/GroupNode";
+import NoteNode from "@/components/nodes/NoteNode";
 import CuttableEdge from "@/components/edges/CuttableEdge";
 
 const nodeTypes = {
@@ -42,6 +43,7 @@ const nodeTypes = {
   visionNode: VisionNode,
   listingSetNode: ListingSetNode,
   variableNode: VariableNode,
+  noteNode: NoteNode,
   brandProfileNode: BrandProfileNode,
   styleProfileNode: StyleProfileNode,
   textContentNode: TextContentNode,
